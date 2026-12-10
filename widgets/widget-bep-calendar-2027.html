@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Bàn BePharco 2027 — Mockup 3D Tương Tác (25 × 16)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stand-top: #0f4488;
+      --stand-bottom: #082954;
+      --stand-lip: #051b38;
+      --stand-edge: #1b59a8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #f8fafc 0%, #e2e8f0 65%, #cbd5e1 100%);
+      color: #0f172a;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.embed-mode {
+      background: transparent;
+    }
+
+    body.embed-mode .studio-chrome {
+      display: none !important;
+    }
+
+    body.embed-mode .stage-wrapper {
+      padding: 12px 16px 20px;
+    }
+
+    /* Stand Themes */
+    body[data-stand="navy"] {
+      --stand-top: #0f4488;
+      --stand-bottom: #082954;
+      --stand-lip: #051b38;
+      --stand-edge: #2161b5;
+    }
+    body[data-stand="ivory"] {
+      --stand-top: #f8fafc;
+      --stand-bottom: #e2e8f0;
+      --stand-lip: #cbd5e1;
+      --stand-edge: #ffffff;
+    }
+    body[data-stand="slate"] {
+      --stand-top: #1e293b;
+      --stand-bottom: #0f172a;
+      --stand-lip: #020617;
+      --stand-edge: #334155;
+    }
+
+    /* 3D Stage */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 12px;
+      position: relative;
+    }
+
+    .calendar-scene {
+      width: 100%;
+      max-width: 780px;
+      perspective: 2200px;
+      position: relative;
+      transition: max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .calendar-scene.zoomed {
+      max-width: 980px;
+    }
+
+    .calendar-rig {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .calendar-rig.tilting {
+      transition: transform 0.12s ease-out;
+    }
+
+    /* Back of the A-Frame Stand (hidden behind sheet, only subtle depth) */
+    .a-frame-back {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      right: 2px;
+      bottom: 2px;
+      background: linear-gradient(180deg, var(--stand-lip) 0%, var(--stand-bottom) 100%);
+      border-radius: 6px;
+      transform: translateZ(-20px) scaleX(0.99);
+      box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+
+    /* Main Front Board (no outer frame; sheet sits edge-to-edge) */
+    .calendar-board {
+      position: relative;
+      width: 100%;
+      background: transparent;
+      border-radius: 6px;
+      padding: 0;
+      transform-style: preserve-3d;
+    }
+
+    /* Slim Bottom A-Frame Stand Base (only ~2% wider/taller than calendar sheet) */
+    .stand-foot {
+      position: relative;
+      width: 102%;
+      left: -1%;
+      height: 14px;
+      margin: -2px 0 0;
+      background: linear-gradient(180deg, var(--stand-top) 0%, var(--stand-bottom) 70%, var(--stand-lip) 100%);
+      border-radius: 0 0 8px 8px;
+      border-top: 1px solid var(--stand-edge);
+      transform: rotateX(-38deg);
+      transform-origin: top center;
+      box-shadow: 0 14px 24px -6px rgba(15, 23, 42, 0.38);
+    }
+
+    /* Desk Cast Shadow */
+    .desk-shadow {
+      width: 98%;
+      height: 24px;
+      margin: -4px auto 0;
+      background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.32) 0%, rgba(15, 23, 42, 0.1) 55%, rgba(15, 23, 42, 0) 78%);
+      filter: blur(6px);
+      pointer-events: none;
+    }
+
+    /* Twin-Wire Spiral Binding */
+    .spiral-bar {
+      position: absolute;
+      top: -15px;
+      left: 16px;
+      right: 16px;
+      height: 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .spiral-ring {
+      width: 14px;
+      height: 26px;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .spiral-wire {
+      width: 4.5px;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #64748b 0%, #f8fafc 42%, #94a3b8 72%, #334155 100%);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Exact 25:16 Sheet Viewport */
+    .sheet-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 25 / 16;
+      perspective: 2000px;
+      transform-style: preserve-3d;
+      background: #ffffff;
+      border-radius: 4px 4px 6px 6px;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.18),
+        0 1px 0 rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+    }
+
+    /* Paper Stack Thickness Hint at Bottom */
+    .sheet-stack-edge {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      bottom: -5px;
+      height: 5px;
+      background: repeating-linear-gradient(
+        180deg,
+        #f1f5f9 0px,
+        #f1f5f9 1px,
+        #cbd5e1 1px,
+        #cbd5e1 2px
+      );
+      border-radius: 0 0 4px 4px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    /* Individual Static & Flipping Layers */
+    .sheet-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 4px 4px 6px 6px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+    }
+
+    .sheet-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Punched Holes Along Top Edge */
+    .punch-holes {
+      position: absolute;
+      top: 5px;
+      left: 14px;
+      right: 14px;
+      height: 9px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .punch-hole {
+      width: 14px;
+      height: 8px;
+      border-radius: 4px;
+      background: radial-gradient(circle at 50% 60%, #1e293b 45%, #475569 100%);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.65);
+      opacity: 0.88;
+    }
+
+    /* Active Flipping Sheet */
+    .flipper {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 0%;
+      transform-style: preserve-3d;
+      z-index: 40;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .flipper.animating {
+      transition: transform 0.68s cubic-bezier(0.32, 0.08, 0.24, 1);
+    }
+
+    .flipper-front,
+    .flipper-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 4px 4px 6px 6px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+    }
+
+    .flipper-front img,
+    .flipper-back img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Back face of flipped sheet */
+    .flipper-back {
+      transform: rotateX(180deg);
+    }
+
+    /* Dynamic Shading Overlays During Flip */
+    .flip-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.06) 45%, rgba(255, 255, 255, 0.14) 100%);
+      opacity: 0;
+      transition: opacity 0.34s ease;
+      pointer-events: none;
+    }
+
+    .flipper.flipped .flipper-front .flip-shade {
+      opacity: 1;
+    }
+
+    .under-shadow {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.38) 0%, rgba(15, 23, 42, 0.08) 55%, rgba(15, 23, 42, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.34s ease;
+    }
+
+    .under-shadow.active {
+      opacity: 1;
+    }
+
+    /* Hover Edge Hints */
+    .flip-zone-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .sheet-stage:hover .flip-zone-hint {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Subtle Caption Below Stand */
+    .stand-plate {
+      margin-top: 6px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    /* Month Pill Strip */
+    .month-pills::-webkit-scrollbar {
+      display: none;
+    }
+    .month-pills {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Toast */
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-stand="navy">
+  <script>if (location.search.includes("embed=1")) document.body.classList.add("embed-mode");</script>
+
+  <!-- Top Studio Header -->
+  <header class="studio-chrome w-full max-w-6xl mx-auto px-4 pt-3 pb-1 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-[#0f4488] text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Lịch Bàn BePharco 2027</h1>
+        <p class="text-[11px] text-slate-500 font-medium">Mockup 3D tương tác · Tỉ lệ chuẩn 25 × 16 · 13 tờ 2 mặt</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Stand Color Swatches -->
+      <div class="flex items-center gap-1.5 bg-white/80 backdrop-blur px-2.5 py-1.5 rounded-full border border-slate-200 shadow-sm">
+        <span class="text-[11px] font-medium text-slate-500 mr-0.5 hidden sm:inline">Đế:</span>
+        <button type="button" data-stand-btn="navy" title="Đế Xanh BePharco" class="w-4 h-4 rounded-full bg-[#0f4488] ring-2 ring-offset-1 ring-[#0f4488] transition"></button>
+        <button type="button" data-stand-btn="ivory" title="Đế Trắng Kem" class="w-4 h-4 rounded-full bg-slate-100 border border-slate-300 ring-offset-1 transition"></button>
+        <button type="button" data-stand-btn="slate" title="Đế Đen Nhám" class="w-4 h-4 rounded-full bg-slate-800 ring-offset-1 transition"></button>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button type="button" id="soundToggle" title="Bật/tắt tiếng lật giấy" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 hover:bg-white text-slate-700 text-xs font-medium border border-slate-200 shadow-sm transition">
+        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-[#0f4488]" id="soundIcon"></i>
+        <span class="hidden sm:inline" id="soundLabel">Âm thanh</span>
+      </button>
+
+      <!-- Zoom Toggle -->
+      <button type="button" id="zoomToggle" title="Phóng to / Thu nhỏ" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 hover:bg-white text-slate-700 text-xs font-medium border border-slate-200 shadow-sm transition">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-600" id="zoomIcon"></i>
+        <span class="hidden sm:inline" id="zoomLabel">Phóng to</span>
+      </button>
+
+      <!-- Embed Code Button -->
+      <button type="button" id="openEmbedBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0f4488] hover:bg-[#0b356b] text-white text-xs font-semibold shadow-sm transition">
+        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+        <span>Nhúng Web</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3D Stage -->
+  <main class="stage-wrapper">
+    <div class="calendar-scene" id="calendarScene">
+      <div class="calendar-rig" id="calendarRig">
+        <!-- Front Board -->
+        <div class="calendar-board">
+          <!-- Back plate of A-frame -->
+          <div class="a-frame-back"></div>
+          <!-- Metallic Twin-Wire Spiral Rings -->
+          <div class="spiral-bar" id="spiralBar" aria-hidden="true"></div>
+
+          <!-- 25 x 16 Calendar Sheet Stage -->
+          <div class="sheet-stage" id="sheetStage" title="Nhấp hoặc vuốt để lật trang">
+            <div class="punch-holes" id="punchHoles" aria-hidden="true"></div>
+
+            <!-- Base static sheet (visible underneath during flip) -->
+            <div class="sheet-layer" id="baseLayer">
+              <img id="baseImg" src="" alt="Trang lịch hiện tại" />
+            </div>
+
+            <!-- Shadow cast onto underlying sheet during flip -->
+            <div class="under-shadow" id="underShadow"></div>
+
+            <!-- Flipping Sheet Container -->
+            <div class="flipper" id="flipper" style="display: none;">
+              <div class="flipper-front">
+                <img id="flipFrontImg" src="" alt="" />
+                <div class="flip-shade"></div>
+              </div>
+              <div class="flipper-back">
+                <img id="flipBackImg" src="" alt="" />
+              </div>
+            </div>
+
+            <!-- Paper stack edge -->
+            <div class="sheet-stack-edge"></div>
+
+            <!-- Hover hint -->
+            <div class="flip-zone-hint" id="flipHint">Nhấp hoặc vuốt để lật tờ</div>
+          </div>
+
+        </div>
+
+        <!-- Angled A-frame base lip & shadow -->
+        <div class="stand-foot"></div>
+        <div class="desk-shadow"></div>
+
+        <!-- Subtle Caption Below Stand -->
+        <div class="stand-plate">
+          <span class="font-semibold tracking-wider uppercase" id="sheetTitleLabel">Bìa Ngoài · 2027</span>
+          <span class="opacity-80">BePharco · 25 × 16 cm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Controls Bar (Always visible even in embed mode, compact) -->
+    <div class="mt-4 w-full max-w-3xl flex flex-col items-center gap-2.5 z-30">
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" id="prevBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>Lật lại</span>
+        </button>
+
+        <!-- Toggle Front/Back Side of Current Sheet -->
+        <button type="button" id="flipSideBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0f4488] hover:bg-[#0b356b] text-white text-xs sm:text-sm font-semibold shadow-md transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span id="flipSideLabel">Xem mặt sau (Tổng quan 2027)</span>
+        </button>
+
+        <button type="button" id="nextBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <span>Lật tiếp</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Quick Month Jump Pills -->
+      <div class="month-pills flex items-center gap-1 overflow-x-auto max-w-full px-2 py-1 bg-white/75 backdrop-blur rounded-full border border-slate-200/80 shadow-sm" id="monthPills">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Embed Code Modal -->
+  <div id="embedModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="code-2" class="w-4 h-4 text-[#0f4488]"></i>
+          Nhúng Widget Lịch Bàn vào Website
+        </h2>
+        <button type="button" id="closeEmbedBtn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 mb-3 leading-relaxed">
+        File HTML này đã đóng gói sẵn toàn bộ 26 trang lịch và hiệu ứng 3D (không cần server phụ). Bạn chỉ cần tải file lên hosting/web của bạn rồi dán đoạn mã <code class="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f4488] font-mono text-xs">&lt;iframe&gt;</code> bên dưới (thêm <code class="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">?embed=1</code> để ẩn thanh công cụ nền):
+      </p>
+
+      <div class="relative bg-slate-900 text-slate-100 rounded-xl p-3.5 font-mono text-xs overflow-x-auto leading-relaxed">
+        <pre id="embedCodeText">&lt;iframe
+  src="https://ten-mien-cua-ban.com/lich-ban-2027-3d.html?embed=1"
+  style="width: 100%; max-width: 820px; aspect-ratio: 25 / 19; border: 0; background: transparent;"
+  allowfullscreen
+  loading="lazy"
+  title="Lịch Bàn BePharco 2027"&gt;
+&lt;/iframe&gt;</pre>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Hỗ trợ phím mũi tên (← / →) &amp; vuốt cảm ứng trên mobile.</span>
+        <button type="button" id="copyEmbedBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4488] hover:bg-[#0b356b] text-white text-xs font-semibold transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Sao chép mã nhúng</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-msg" id="toastMsg">Đã sao chép mã nhúng!</div>
+
+  <script>
+    // 13 physical 2-sided sheets (26 pages total from lich ban.pdf)
+    const SHEETS = [
+      { id: 0, short: "Bìa", label: "Bìa Ngoài · Chúc Mừng Năm Mới 2027", backLabel: "Tổng Quan Lịch 2027", front: "../assets/img_001.jpg", back: "../assets/img_002.jpg" },
+      { id: 1, short: "T1", label: "Tháng 01 / 2027 · Khởi đầu trọn vẹn", backLabel: "Lịch Tháng 01 (Âm lịch & Ghi chú)", front: "../assets/img_003.jpg", back: "../assets/img_004.jpg" },
+      { id: 2, short: "T2", label: "Tháng 02 / 2027 · Phụng sự vì đời", backLabel: "Lịch Tháng 02 (Âm lịch & Ghi chú)", front: "../assets/img_005.jpg", back: "../assets/img_006.jpg" },
+      { id: 3, short: "T3", label: "Tháng 03 / 2027 · Rạng ngời khí chất", backLabel: "Lịch Tháng 03 (Âm lịch & Ghi chú)", front: "../assets/img_007.jpg", back: "../assets/img_008.jpg" },
+      { id: 4, short: "T4", label: "Tháng 04 / 2027 · Một lòng phụng sự", backLabel: "Lịch Tháng 04 (Âm lịch & Ghi chú)", front: "../assets/img_009.jpg", back: "../assets/img_010.jpg" },
+      { id: 5, short: "T5", label: "Tháng 05 / 2027 · Ngàn lời yêu thương", backLabel: "Lịch Tháng 05 (Âm lịch & Ghi chú)", front: "../assets/img_011.jpg", back: "../assets/img_012.jpg" },
+      { id: 6, short: "T6", label: "Tháng 06 / 2027 · 64 Năm Phụng Sự", backLabel: "Lịch Tháng 06 (Âm lịch & Ghi chú)", front: "../assets/img_013.jpg", back: "../assets/img_014.jpg" },
+      { id: 7, short: "T7", label: "Tháng 07 / 2027 · Mỗi ngày yêu thương", backLabel: "Lịch Tháng 07 (Âm lịch & Ghi chú)", front: "../assets/img_015.jpg", back: "../assets/img_016.jpg" },
+      { id: 8, short: "T8", label: "Tháng 08 / 2027 · Hạnh phúc đong đầy", backLabel: "Lịch Tháng 08 (Âm lịch & Ghi chú)", front: "../assets/img_017.jpg", back: "../assets/img_018.jpg" },
+      { id: 9, short: "T9", label: "Tháng 09 / 2027 · Góp sức dựng xây", backLabel: "Lịch Tháng 09 (Âm lịch & Ghi chú)", front: "../assets/img_019.jpg", back: "../assets/img_020.jpg" },
+      { id: 10, short: "T10", label: "Tháng 10 / 2027 · Rạng ngời yêu thương", backLabel: "Lịch Tháng 10 (Âm lịch & Ghi chú)", front: "../assets/img_021.jpg", back: "../assets/img_022.jpg" },
+      { id: 11, short: "T11", label: "Tháng 11 / 2027 · Bồi đắp tương lai", backLabel: "Lịch Tháng 11 (Âm lịch & Ghi chú)", front: "../assets/img_023.jpg", back: "../assets/img_024.jpg" },
+      { id: 12, short: "T12", label: "Tháng 12 / 2027 · Vẹn hành trình yêu thương", backLabel: "Lịch Tháng 12 (Âm lịch & Ghi chú)", front: "../assets/img_025.jpg", back: "../assets/img_026.jpg" }
+    ];
+
+    let currentIndex = 0;
+    let currentSide = "front"; // "front" or "back"
+    let isFlipping = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // DOM refs
+    const baseImg = document.getElementById("baseImg");
+    const flipper = document.getElementById("flipper");
+    const flipFrontImg = document.getElementById("flipFrontImg");
+    const flipBackImg = document.getElementById("flipBackImg");
+    const underShadow = document.getElementById("underShadow");
+    const sheetStage = document.getElementById("sheetStage");
+    const calendarRig = document.getElementById("calendarRig");
+    const calendarScene = document.getElementById("calendarScene");
+    const sheetTitleLabel = document.getElementById("sheetTitleLabel");
+    const flipSideBtn = document.getElementById("flipSideBtn");
+    const flipSideLabel = document.getElementById("flipSideLabel");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const monthPills = document.getElementById("monthPills");
+    const soundToggle = document.getElementById("soundToggle");
+    const soundIcon = document.getElementById("soundIcon");
+    const soundLabel = document.getElementById("soundLabel");
+    const zoomToggle = document.getElementById("zoomToggle");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const embedModal = document.getElementById("embedModal");
+    const toastMsg = document.getElementById("toastMsg");
+
+    // Check URL ?embed=1
+    if (new URLSearchParams(window.location.search).get("embed") === "1") {
+      document.body.classList.add("embed-mode");
+    }
+
+    // Build spiral rings & punch holes (13 twin-wire loops)
+    const RING_COUNT = 13;
+    const spiralBar = document.getElementById("spiralBar");
+    const punchHoles = document.getElementById("punchHoles");
+    for (let i = 0; i < RING_COUNT; i++) {
+      const ring = document.createElement("div");
+      ring.className = "spiral-ring";
+      ring.innerHTML = '<span class="spiral-wire"></span><span class="spiral-wire"></span>';
+      spiralBar.appendChild(ring);
+
+      const hole = document.createElement("div");
+      hole.className = "punch-hole";
+      punchHoles.appendChild(hole);
+    }
+
+    // Build month pills
+    function renderPills() {
+      monthPills.innerHTML = "";
+      SHEETS.forEach((sheet, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = sheet.short;
+        const active = idx === currentIndex;
+        btn.className = active
+          ? "px-2.5 py-1 rounded-full text-xs font-bold bg-[#0f4488] text-white shadow-sm transition shrink-0"
+          : "px-2.5 py-1 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition shrink-0";
+        btn.addEventListener("click", () => jumpToSheet(idx));
+        monthPills.appendChild(btn);
+      });
+    }
+
+    // Synthesize gentle paper-flip sound with Web Audio API
+    function playPaperSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const duration = 0.22;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.14;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(2200, audioCtx.currentTime + duration);
+        filter.Q.value = 1.1;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function getSheetSrc(index, side) {
+      return side === "front" ? SHEETS[index].front : SHEETS[index].back;
+    }
+
+    function updateUI() {
+      const sheet = SHEETS[currentIndex];
+      baseImg.src = getSheetSrc(currentIndex, currentSide);
+      sheetTitleLabel.textContent = currentSide === "front" ? sheet.label : sheet.backLabel;
+
+      if (currentSide === "front") {
+        flipSideLabel.textContent = currentIndex === 0 ? "Xem mặt sau (Tổng quan 2027)" : "Xem mặt sau (Lịch lớn)";
+      } else {
+        flipSideLabel.textContent = "Xem mặt trước (Hình ảnh)";
+      }
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === SHEETS.length - 1;
+      renderPills();
+    }
+
+    function animateFlip(fromIndex, toIndex, direction) {
+      if (isFlipping || fromIndex === toIndex) return;
+      isFlipping = true;
+      playPaperSound();
+
+      const fromSrc = getSheetSrc(fromIndex, currentSide);
+      const toSrc = getSheetSrc(toIndex, currentSide);
+
+      flipper.classList.remove("animating", "flipped");
+      flipper.style.display = "block";
+
+      if (direction === "next") {
+        // Current sheet flips up and over the top rings (0 -> 178deg)
+        flipFrontImg.src = fromSrc;
+        flipBackImg.src = SHEETS[fromIndex].back;
+        baseImg.src = toSrc;
+        flipper.style.transform = "rotateX(0deg)";
+        underShadow.classList.add("active");
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            flipper.classList.add("animating", "flipped");
+            flipper.style.transform = "rotateX(176deg)";
+            setTimeout(() => {
+              underShadow.classList.remove("active");
+            }, 220);
+          });
+        });
+      } else {
+        // Previous sheet flips down from behind top rings (176deg -> 0deg)
+        flipFrontImg.src = toSrc;
+        flipBackImg.src = SHEETS[toIndex].back;
+        baseImg.src = fromSrc;
+        flipper.style.transform = "rotateX(176deg)";
+        flipper.classList.add("flipped");
+        underShadow.classList.add("active");
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            flipper.classList.add("animating");
+            flipper.classList.remove("flipped");
+            flipper.style.transform = "rotateX(0deg)";
+            setTimeout(() => {
+              underShadow.classList.remove("active");
+            }, 240);
+          });
+        });
+      }
+
+      currentIndex = toIndex;
+      setTimeout(() => {
+        flipper.style.display = "none";
+        flipper.classList.remove("animating", "flipped");
+        isFlipping = false;
+        updateUI();
+      }, 690);
+    }
+
+    function nextSheet() {
+      if (currentIndex < SHEETS.length - 1) {
+        animateFlip(currentIndex, currentIndex + 1, "next");
+      }
+    }
+
+    function prevSheet() {
+      if (currentIndex > 0) {
+        animateFlip(currentIndex, currentIndex - 1, "prev");
+      }
+    }
+
+    function jumpToSheet(idx) {
+      if (idx === currentIndex || isFlipping) return;
+      const dir = idx > currentIndex ? "next" : "prev";
+      animateFlip(currentIndex, idx, dir);
+    }
+
+    // Rotate Stand 180° visually to show Front / Back of current sheet
+    function toggleSide() {
+      if (isFlipping) return;
+      isFlipping = true;
+      playPaperSound();
+      calendarRig.classList.remove("tilting");
+      calendarRig.style.transform = "rotateY(90deg) scale(0.96)";
+
+      setTimeout(() => {
+        currentSide = currentSide === "front" ? "back" : "front";
+        updateUI();
+        calendarRig.style.transform = "rotateY(-90deg) scale(0.96)";
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            calendarRig.style.transform = "rotateY(0deg) scale(1)";
+          });
+        });
+      }, 260);
+
+      setTimeout(() => {
+        isFlipping = false;
+      }, 620);
+    }
+
+    // Click / Touch Swipe on Sheet
+    let touchStartY = 0;
+    let touchStartX = 0;
+
+    sheetStage.addEventListener("touchstart", (e) => {
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    sheetStage.addEventListener("touchend", (e) => {
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      const dx = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(dy) > 35 || Math.abs(dx) > 35) {
+        if (dy > 30 || dx > 30) nextSheet();
+        else prevSheet();
+      }
+    }, { passive: true });
+
+    sheetStage.addEventListener("click", (e) => {
+      const rect = sheetStage.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width;
+      if (relX < 0.25 && currentIndex > 0) {
+        prevSheet();
+      } else if (currentIndex < SHEETS.length - 1) {
+        nextSheet();
+      } else {
+        jumpToSheet(0);
+      }
+    });
+
+    // Subtle 3D Mouse Parallax Tilt
+    calendarScene.addEventListener("mousemove", (e) => {
+      if (isFlipping) return;
+      const rect = calendarScene.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      calendarRig.classList.add("tilting");
+      calendarRig.style.transform = `rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`;
+    });
+
+    calendarScene.addEventListener("mouseleave", () => {
+      if (isFlipping) return;
+      calendarRig.classList.remove("tilting");
+      calendarRig.style.transform = "rotateY(0deg) rotateX(0deg)";
+    });
+
+    // Buttons
+    prevBtn.addEventListener("click", prevSheet);
+    nextBtn.addEventListener("click", nextSheet);
+    flipSideBtn.addEventListener("click", toggleSide);
+
+    // Keyboard Shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (embedModal.classList.contains("flex")) {
+        if (e.key === "Escape") closeEmbedModal();
+        return;
+      }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+        e.preventDefault();
+        nextSheet();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+        e.preventDefault();
+        prevSheet();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        toggleSide();
+      }
+    });
+
+    // Stand Theme Switcher
+    document.querySelectorAll("[data-stand-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const theme = btn.getAttribute("data-stand-btn");
+        document.body.setAttribute("data-stand", theme);
+        document.querySelectorAll("[data-stand-btn]").forEach((b) => b.classList.remove("ring-2", "ring-[#0f4488]"));
+        btn.classList.add("ring-2", "ring-[#0f4488]");
+      });
+    });
+
+    // Sound Toggle
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundLabel.textContent = soundEnabled ? "Âm thanh" : "Đã tắt";
+      soundIcon.setAttribute("data-lucide", soundEnabled ? "volume-2" : "volume-x");
+      lucide.createIcons();
+    });
+
+    // Zoom Toggle
+    let isZoomed = false;
+    zoomToggle.addEventListener("click", () => {
+      isZoomed = !isZoomed;
+      calendarScene.classList.toggle("zoomed", isZoomed);
+      zoomLabel.textContent = isZoomed ? "Thu nhỏ" : "Phóng to";
+    });
+
+    // Embed Modal
+    function openEmbedModal() {
+      embedModal.classList.remove("hidden");
+      embedModal.classList.add("flex");
+    }
+    function closeEmbedModal() {
+      embedModal.classList.add("hidden");
+      embedModal.classList.remove("flex");
+    }
+
+    document.getElementById("openEmbedBtn").addEventListener("click", openEmbedModal);
+    document.getElementById("closeEmbedBtn").addEventListener("click", closeEmbedModal);
+    embedModal.addEventListener("click", (e) => {
+      if (e.target === embedModal) closeEmbedModal();
+    });
+
+    document.getElementById("copyEmbedBtn").addEventListener("click", () => {
+      const code = document.getElementById("embedCodeText").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(showToast).catch(() => fallbackCopy(code));
+      } else {
+        fallbackCopy(code);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast();
+    }
+
+    function showToast() {
+      toastMsg.classList.add("show");
+      setTimeout(() => toastMsg.classList.remove("show"), 2200);
+    }
+
+    // Init
+    updateUI();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
